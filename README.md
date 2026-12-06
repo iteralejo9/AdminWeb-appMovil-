@@ -1,0 +1,9 @@
+# VidriAlumControl · Panel web
+
+Panel complementario en React y Vite. Copiar `.env.example` a `.env` y configurar `VITE_API_URL` con la dirección real de la API (sin credenciales ni ruta). `npm install`, `npm run dev`; comprobación: `npm run typecheck` y `npm run build`. La API debe permitir el origen web mediante CORS y tener habilitado el módulo de acceso.
+
+El token de acceso permanece en memoria y el de renovación en `sessionStorage`, con rotación. **Esto es solo para demostración**: JavaScript de la página puede leer `sessionStorage` ante XSS; no usar este diseño en producción. Para producción se requiere un mecanismo revisado con cookies HttpOnly, Secure, SameSite y protección CSRF, HTTPS, CSP y controles de sesión coordinados con el backend. HTTP se admite únicamente en desarrollo local.
+
+La empresa activa se guarda en `sessionStorage` y se vuelve a validar contra la lista autorizada al recuperar la sesión. Duplicar una pestaña puede copiar el token de renovación y provocar competencia entre pestañas; no está coordinado ni probado. Si se pierde la respuesta de inicio o renovación, una sesión remota podría permanecer activa hasta su vencimiento. Deben probarse estos casos antes de producción.
+
+El catálogo permite listar y crear cuando existen los permisos correspondientes. El backend actual no implementa edición de productos, por lo que está deshabilitada. Resumen, pedidos, por cobrar y reportes consumen `docs/CONTRATO_REPORTES.md` y requieren `reports.read`. Dependen de integrar y desplegar el backend de la rama `claude/reportes`, su migración de permisos y la configuración `CORS_ORIGINS` (por ejemplo `http://localhost:5173`), además de `ENABLE_ACCESS_MODULE=true`. La disponibilidad de costos depende de `inventory.cost.read`; las autorizaciones finales corresponden al servidor. No hay cambios en backend ni migraciones en este repositorio.
