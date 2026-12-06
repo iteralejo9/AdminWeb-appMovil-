@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/session.test.ts"
+    "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
     "react": "^19.0.0",

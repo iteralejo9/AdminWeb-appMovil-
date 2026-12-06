@@ -1,4 +1,5 @@
 import { Session } from './session';
+import { claimTab, type TabChannel } from './tabs.ts';
 
 function baseUrl(): string {
   try {
@@ -10,6 +11,10 @@ function baseUrl(): string {
 const base = baseUrl();
 export const configured = !!base;
 const key = 'vidrialum_web_refresh';
+export const COMPANY_KEY = 'vidrialum_company';
+export const EMAIL_KEY = 'vidrialum_email';
+/** Must finish before restoring the session: a duplicated tab drops its copied session first. */
+export const tabReady = claimTab(sessionStorage, typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('vidrialum_tabs') as unknown as TabChannel, [key, COMPANY_KEY, EMAIL_KEY]);
 export const session = new Session(base, {
   get: async () => sessionStorage.getItem(key),
   set: async value => { if (value) sessionStorage.setItem(key, value); else sessionStorage.removeItem(key); },
