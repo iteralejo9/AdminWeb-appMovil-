@@ -25,7 +25,12 @@ export class Session {
   }
   private base: string; private store: Store; private fetcher: typeof fetch; private timeoutMs: number;
   onExpired: (() => void) | null = null;
-  constructor(base: string, store: Store, fetcher: typeof fetch = fetch, timeoutMs = 15000) { this.base = base; this.store = store; this.fetcher = fetcher; this.timeoutMs = timeoutMs; }
+  constructor(base: string, store: Store, fetcher: typeof fetch = fetch, timeoutMs = 15000) {
+    this.base = base; this.store = store; this.timeoutMs = timeoutMs;
+    // Never call fetch as a method of this object: browsers require `this` to be the window (or
+    // undefined) and throw "Illegal invocation", which surfaced as "Sin conexión con el servidor".
+    this.fetcher = (input, init) => fetcher(input, init);
+  }
   private async raw(path: string, init: RequestInit = {}) {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
