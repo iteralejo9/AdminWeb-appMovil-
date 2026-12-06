@@ -47,3 +47,12 @@ test('sólo 404 y 503 significan que la empresa ya no está disponible', () => {
   for (const s of [400, 401, 403, 409, 500]) assert.equal(isCompanyGone(api(s)), false);
   assert.equal(isCompanyGone(new NetworkError()), false);
 });
+
+test('equipo y aceptar código: mensajes propios sin detalles internos', () => {
+  assert.equal(errorMessage(api(400), 'team'), 'Revisa los datos de la invitación.');
+  assert.equal(errorMessage(api(403), 'team'), 'No tienes permiso para hacer este cambio.');
+  assert.equal(errorMessage(api(409), 'team'), 'Esta invitación o persona ya no se puede modificar.');
+  assert.equal(errorMessage(api(400), 'accept'), 'El código no es válido, ya se usó o es para otro correo.');
+  assert.equal(errorMessage(api(429), 'accept'), 'Demasiados intentos. Espera un momento.');
+  assert.equal(errorMessage(api(401), 'team'), 'Tu sesión terminó. Vuelve a entrar.');
+});

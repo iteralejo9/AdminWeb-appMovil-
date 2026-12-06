@@ -10,3 +10,10 @@ El catálogo permite listar y crear cuando existen los permisos correspondientes
 
 
 Mensajes de error: `src/errors.ts` traduce cada caso a un texto breve, sin códigos. Un 404 o 503 en cualquier ruta `/companies/:id/...` significa que ya no hay acceso a esa empresa: el panel la deselecciona, vuelve a pedir la lista y muestra "Ya no tienes acceso a esta empresa." Si el token de acceso vence al crear un producto, el panel lo renueva, conserva el formulario y pide guardar otra vez (las mutaciones nunca se reenvían solas).
+
+Equipo (`/equipo`, `src/team-view.tsx` y la lógica pura en `src/team.ts`) consume `docs/CONTRATO_EQUIPO.md` de la carpeta de coordinación (backend `main` `5f1c1c1` o posterior):
+- **Integrantes** con su rol (Mostrador, o Bodega por área), estado y acciones según permisos: cambiar rol o área (`assignments.manage`), quitar rol, suspender y reactivar (`members.manage`). Cada acción pide confirmación. Ni uno mismo ni quien tiene administración se pueden modificar desde aquí. Cada `PUT` reemplaza la lista de su ámbito, así que se conservan los roles que esta pantalla no gestiona y se quita antes de dar: si algo falla a medias, la persona queda con menos acceso, nunca con más.
+- **Invitar empleado** (`members.invite`): correo y rol. El código se muestra una sola vez, con botones para copiarlo o copiar el enlace `/invitacion?codigo=…`; al cerrar desaparece, y el navegador avisa si se intenta salir mientras está en pantalla.
+- **Invitaciones pendientes**, con revocar.
+- **`/invitacion`:** el empleado acepta con su sesión iniciada, por el enlace o pegando el código. Funciona aunque la cuenta todavía no tenga empresa. El código se quita de la barra de direcciones al leerlo. El registro de cuentas nuevas está en el móvil; el panel sólo inicia sesión.
+- Las mutaciones no se repiten solas. Si se pierde la respuesta, el panel recarga la lista y pide revisarla antes de repetir.
