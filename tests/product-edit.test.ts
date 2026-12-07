@@ -30,3 +30,21 @@ test('actualiza estado y modo de aluminio permitido', () => {
   const edit = productForm(aluminum); edit.status = 'INACTIVE'; edit.aluminumChargeMode = 'BARRA_COMPLETA';
   assert.deepEqual(productPatch(aluminum, edit, true), { status: 'INACTIVE', aluminumChargeMode: 'BARRA_COMPLETA' });
 });
+test('montos nuevos positivos y ceros históricos sin modificación', () => {
+  const old: Product = { ...product, salePrice: '0.0000', costPrice: '0.0000' };
+  const form = productForm(old); form.name = 'Vidrio nuevo'; form.salePrice = '0,0';
+  assert.deepEqual(productPatch(old, form, true), { name: 'Vidrio nuevo' });
+  form.salePrice = '0,01'; form.costPrice = '0.0001';
+  assert.deepEqual(productPatch(old, form, true), { name: 'Vidrio nuevo', salePrice: '0.01', costPrice: '0.0001' });
+  const changed = productForm(product); changed.salePrice = '0';
+  assert.throws(() => productPatch(product, changed, true), /mayor que cero/);
+  changed.salePrice = product.salePrice; changed.costPrice = '0,00';
+  assert.throws(() => productPatch(product, changed, true), /mayor que cero/);
+});
+test('espesor respeta máximo de siete dígitos enteros en milímetros', () => {
+  const form = productForm(product);
+  form.thickness = '999999,9999';
+  assert.deepEqual(productPatch(product, form, true), { thicknessMm: '9999999.999' });
+  form.thickness = '1000000';
+  assert.throws(() => productPatch(product, form, true), /espesor/);
+});

@@ -1,4 +1,5 @@
 import type { Product } from './api.ts';
+import { validPrice } from './validation.ts';
 
 export type ProductForm = Record<'name' | 'salePrice' | 'costPrice' | 'color' | 'finish' | 'profileType' | 'thickness' | 'width' | 'height' | 'length' | 'status' | 'aluminumChargeMode', string>;
 
@@ -29,14 +30,17 @@ export function productPatch(p: Product, form: ProductForm, canCost: boolean): R
   for (const key of ['salePrice', 'costPrice'] as const) {
     if (key === 'costPrice' && (!canCost || !Object.hasOwn(p, 'costPrice'))) continue;
     const value = form[key].trim().replace(',', '.');
-    if (!(key === 'costPrice' && !value) && !/^(0|[1-9]\d{0,13})(\.\d{1,4})?$/.test(value)) throw new Error('Revisa los precios.');
     const canonical = (v: string) => v.includes('.') ? v.replace(/0+$/, '').replace(/\.$/, '') : v;
-    if (canonical(value) !== canonical(original[key])) result[key] = value || null;
+    const unchanged = canonical(value) === canonical(original[key]);
+    // Preserve a previously stored zero when editing other fields, but never write a new zero.
+    if (!validPrice(value, key === 'costPrice') && !(unchanged && /^(0)(\.0{1,4})?$/.test(value))) throw new Error('Escribe un monto mayor que cero, con hasta cuatro decimales.');
+    if (!unchanged) result[key] = value || null;
   }
   for (const [key, api, precision] of [['thickness','thicknessMm',4], ['width','widthMm',1], ['height','heightMm',1], ['length','lengthMm',1]] as const) {
     const raw = form[key].trim().replace(',', '.');
     if (raw && (!new RegExp(`^\\d+(?:\\.\\d{1,${precision}})?$`).test(raw) || !/[1-9]/.test(raw))) throw new Error('Revisa las medidas en centímetros.');
     const mm = raw ? shift(raw, 1) : '';
+    if (key === 'thickness' && mm && !/^(?:0|[1-9]\d{0,6})(?:\.\d{1,3})?$/.test(mm)) throw new Error('Revisa el espesor en centímetros.');
     if (key !== 'thickness' && mm && (!Number.isSafeInteger(Number(mm)) || Number(mm) > 2147483647)) throw new Error('Revisa las medidas en centímetros.');
     const old = original[key] ? shift(original[key], 1) : '';
     if (Number(mm || 0) !== Number(old || 0)) result[api] = mm ? (key === 'thickness' ? mm : Number(mm)) : null;

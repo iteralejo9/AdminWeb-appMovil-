@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { validEmail } from './validation.ts';
 import { session, type Access } from './api';
 import { errorMessage, isCompanyGone, type OnCompanyGone } from './errors';
 import { ApiError, NetworkError } from './session';
@@ -209,8 +210,8 @@ function InviteForm({ base, cat, cancel, created, failed }: {
   }
   return <form className="card form-grid" onSubmit={submit} noValidate>
     <h2>Invitar empleado</h2>
-    <label className="full">Correo del empleado<input type="email" autoComplete="off" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} aria-describedby="invite-email-help"/>
-      <small id="invite-email-help">Debe entrar con este mismo correo para aceptar.</small></label>
+    <label className="full">Correo del empleado<input type="email" autoComplete="off" required maxLength={254} value={email} onChange={e => setEmail(e.target.value)} aria-describedby="invite-email-help" aria-invalid={!!email && !validEmail(email)}/>
+      <small id="invite-email-help">{email && !validEmail(email) ? 'Escribe un correo válido, sin espacios internos.' : 'Debe entrar con este mismo correo para aceptar.'}</small></label>
     <fieldset className="full choices"><legend>Rol</legend>
       {(['Mostrador', 'Bodega'] as const).map(r => <label key={r} className="choice"><input type="radio" name="role" checked={role === r} onChange={() => setRole(r)}/><span><strong>{r}</strong><small>{ROLE_HINTS[r]}</small></span></label>)}
     </fieldset>
@@ -218,7 +219,7 @@ function InviteForm({ base, cat, cancel, created, failed }: {
       {([['VIDRIO', 'Vidrio'], ['ALUMINIO', 'Aluminio'], ['AMBAS', 'Vidrio y Aluminio']] as const).map(([v, l]) => <label key={v} className="choice"><input type="radio" name="area" checked={area === v} onChange={() => setArea(v)}/><span><strong>{l}</strong></span></label>)}
     </fieldset>}
     {message && <p className="error full" role="alert">{message}</p>}
-    <div className="full dialog-actions start"><button disabled={busy}>{busy ? 'Creando…' : 'Crear invitación'}</button><button type="button" className="secondary" onClick={cancel} disabled={busy}>Cancelar</button></div>
+    <div className="full dialog-actions start"><button disabled={busy || !validEmail(email) || !role}>{busy ? 'Creando…' : 'Crear invitación'}</button><button type="button" className="secondary" onClick={cancel} disabled={busy}>Cancelar</button></div>
   </form>;
 }
 

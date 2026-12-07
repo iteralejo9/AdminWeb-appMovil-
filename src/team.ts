@@ -96,11 +96,11 @@ export function rolePath(companyPrefix: string, membershipId: string, update: Ro
   return update.areaId ? `${companyPrefix}/areas/${encodeURIComponent(update.areaId)}/${member}` : `${companyPrefix}/${member}`;
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { normalizeEmail, validEmail } from './validation.ts';
 /** Cuerpo de POST /invitations; lanza un Error con mensaje para el usuario si el formulario no es válido. */
 export function invitationBody(email: string, target: Assignment, c: Catalog) {
-  const normalized = email.trim().toLowerCase();
-  if (!EMAIL.test(normalized) || normalized.length > 254) throw new Error('Escribe un correo válido.');
+  const normalized = normalizeEmail(email);
+  if (!validEmail(email)) throw new Error('Escribe un correo válido.');
   if (target === 'NINGUNO') throw new Error('Elige un rol.');
   if (target === 'MOSTRADOR') return { email: normalized, roleIds: [c.mostrador], areaRoles: [] };
   const areas = target === 'BODEGA_AMBAS' ? [c.vidrio, c.aluminio] : [target === 'BODEGA_VIDRIO' ? c.vidrio : c.aluminio];

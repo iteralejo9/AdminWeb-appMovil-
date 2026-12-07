@@ -46,8 +46,17 @@ export function ProductEditor({ company, product, canCost, close, updated }: { c
       } else setMessage('No se pudo confirmar el resultado. Consulta el producto antes de volver a guardar.');
     } finally { lock.current = false; setBusy(false); }
   }
-  const input = (field: keyof ProductForm, label: string, required = false) => <label>{label}<input required={required} value={form[field]} onChange={e => set(field, e.target.value)} /></label>;
-  return <form className="card form-grid" onSubmit={save}>
+  const fieldError = (field: keyof ProductForm) => {
+    try { productPatch(current, { ...productForm(current), [field]: form[field] }, canCost); return ''; }
+    catch (err) { return err instanceof Error ? err.message : 'Revisa este campo.'; }
+  };
+  let invalid = false;
+  try { productPatch(current, form, canCost); } catch { invalid = true; }
+  const input = (field: keyof ProductForm, label: string, required = false) => {
+    const error = fieldError(field);
+    return <label>{label}<input required={required} value={form[field]} onChange={e => set(field, e.target.value)} aria-invalid={!!error} aria-describedby={error ? `product-${field}-error` : undefined} />{error && <small className="error" id={`product-${field}-error`}>{error}</small>}</label>;
+  };
+  return <form className="card form-grid" onSubmit={save} noValidate>
     <h2>Editar producto</h2><p>{current.code} · {current.name}</p>
     {message && <p role="alert">{message}</p>}
     {uncertain && <><p role="alert">El resultado del último guardado es incierto. Consulta el producto antes de guardar.</p><button type="button" disabled={busy} onClick={consult}>Consultar producto</button></>}
@@ -57,6 +66,6 @@ export function ProductEditor({ company, product, canCost, close, updated }: { c
     {input('thickness', 'Espesor (cm)')}{input('width', 'Ancho (cm)')}{input('height', 'Alto (cm)')}{input('length', 'Largo (cm)')}
     {current.category === 'ALUMINUM' && <label>Forma de cobro<select value={form.aluminumChargeMode} onChange={e => set('aluminumChargeMode', e.target.value)}><option value="">Sin definir</option>{current.unit === 'METER' && <option value="POR_METRO">Por metro</option>}{['METER', 'UNIT'].includes(current.unit) && <option value="BARRA_COMPLETA">Barra completa</option>}</select></label>}
     <label>Estado<select value={form.status} onChange={e => set('status', e.target.value)}><option value="ACTIVE">Activo</option><option value="INACTIVE">Inactivo</option></select></label>
-    <div><button disabled={busy || uncertain}>{busy ? 'Guardando…' : 'Guardar cambios'}</button> <button type="button" className="secondary" disabled={busy} onClick={close}>Cancelar</button></div>
+    <div><button disabled={busy || uncertain || invalid}>{busy ? 'Guardando…' : 'Guardar cambios'}</button> <button type="button" className="secondary" disabled={busy} onClick={close}>Cancelar</button></div>
   </form>;
 }
