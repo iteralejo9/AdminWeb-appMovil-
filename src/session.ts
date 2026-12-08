@@ -25,6 +25,9 @@ export class Session {
   }
   private base: string; private store: Store; private fetcher: typeof fetch; private timeoutMs: number;
   onExpired: (() => void) | null = null;
+  /** Identidad de sesión sin exponer tokens; la renovación no cambia la identidad. */
+  sessionSnapshot(): number | null { return this.access ? this.generation : null; }
+  isSessionSnapshotCurrent(snapshot: number | null): boolean { return snapshot !== null && this.access !== null && snapshot === this.generation; }
   constructor(base: string, store: Store, fetcher: typeof fetch = fetch, timeoutMs = 15000) {
     this.base = base; this.store = store; this.timeoutMs = timeoutMs;
     // Never call fetch as a method of this object: browsers require `this` to be the window (or

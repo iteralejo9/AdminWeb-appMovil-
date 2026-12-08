@@ -9,6 +9,8 @@ import { ApiError, NetworkError } from './session';
 import { Reports } from './reports';
 import { ProductEditor } from './product-editor';
 import { AcceptInvitation, Team } from './team-view';
+import { Offcuts } from './offcuts-view';
+import { OffcutContext } from './offcut-context';
 import './style.css';
 
 const labels: Record<string, string> = { GLASS: 'Vidrio', ALUMINUM: 'Aluminio', ACCESSORY: 'Accesorio', TOOL: 'Herramienta', OTHER: 'Otro', UNIT: 'Unidad', METER: 'Metro', SQUARE_METER: 'Metro cuadrado', KILOGRAM: 'Kilogramo', LITER: 'Litro', ACTIVE: 'Activo', INVITED: 'Invitado', SUSPENDED: 'Suspendido', REVOKED: 'Revocado' };
@@ -17,6 +19,7 @@ const catalogMoney = (value: string, currency: string) => { try { return new Int
 const money = (value: string, currency: string) => { try { return new Intl.NumberFormat('es-EC', { style: 'currency', currency }).format(Number(value)); } catch { return value; } };
 
 function App() {
+  const offcutContext = useRef(new OffcutContext()).current;
   const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -35,14 +38,15 @@ function App() {
   const joining = location.pathname === '/invitacion';
 
   const companyGone = useCallback<OnCompanyGone>(e => {
+    offcutContext.invalidate();
     sessionStorage.removeItem(COMPANY_KEY);
     setCompany(''); setAccess(null);
     setNotice(errorMessage(e));
     setCompaniesRevision(v => v + 1);
-  }, []);
+  }, [offcutContext]);
 
   useEffect(() => {
-    session.onExpired = () => { sessionStorage.removeItem(COMPANY_KEY); sessionStorage.removeItem(EMAIL_KEY); setUser(''); setAuthenticated(false); setCompany(''); setCompanies([]); setAccess(null); setNotice(''); setError('Tu sesión terminó. Vuelve a entrar.'); };
+    session.onExpired = () => { offcutContext.invalidate(); sessionStorage.removeItem(COMPANY_KEY); sessionStorage.removeItem(EMAIL_KEY); setUser(''); setAuthenticated(false); setCompany(''); setCompanies([]); setAccess(null); setNotice(''); setError('Tu sesión terminó. Vuelve a entrar.'); };
     if (!configured) { setLoading(false); return; }
     let active = true;
     (async () => {
@@ -88,12 +92,14 @@ function App() {
     } catch (err) { setError(errorMessage(err, 'login')); } finally { setBusy(false); }
   }
   async function logout() {
+    offcutContext.invalidate();
     sessionStorage.removeItem(COMPANY_KEY); sessionStorage.removeItem(EMAIL_KEY);
     setCompany(''); setAccess(null); setCompanies([]); setAuthenticated(false); setPassword(''); setEmail(''); setUser(''); setNotice('');
     const result = await session.logout();
     setError(!result.local ? 'No se pudo confirmar la limpieza de la sesión en este navegador.' : !result.remote ? 'No se pudo confirmar el cierre remoto de la sesión.' : '');
   }
   function selectCompany(id: string) {
+    offcutContext.invalidate();
     setAccess(null); setNotice(''); setCompany(id);
     if (id) sessionStorage.setItem(COMPANY_KEY, id); else sessionStorage.removeItem(COMPANY_KEY);
   }
@@ -101,7 +107,7 @@ function App() {
   if (!authenticated) return <main className="center"><section className="login card"><div className="brand-mark">V</div><p className="eyebrow">VIDRIALUMCONTROL</p><h1>Bienvenido de nuevo</h1><p className="muted">{joining ? 'Inicia sesión con el correo al que te invitaron para aceptar la invitación.' : 'Ingresa para administrar tu negocio.'}</p>{!configured && <p className="error" role="alert">Configura la dirección segura de la API.</p>}{error && <p className="error" role="alert">{error}</p>}<form onSubmit={login}><label>Correo electrónico<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)}/></label><label>Contraseña<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)}/></label><button disabled={busy || !configured || !validEmail(email) || !password}>{busy ? 'Ingresando…' : 'Iniciar sesión'}</button></form></section></main>;
   const reportsAllowed = !reportsDenied && !!access?.permissions.includes('reports.read');
   const reports = (section: 'summary' | 'orders' | 'receivables' | 'sales') => <Reports key={company + section} company={company} section={section} allowed={reportsAllowed} deny={denyReports} onGone={companyGone}/>;
-  return <div className="layout"><aside className="sidebar"><div className="brand"><span className="brand-mark">V</span><div><strong>VidriAlum</strong><small>Panel de administración</small></div></div><p className="nav-label">MENÚ PRINCIPAL</p><nav>{[['/', 'Resumen'], ['/catalogo', 'Catálogo'], ['/pedidos', 'Pedidos'], ['/cobrar', 'Por cobrar'], ['/equipo', 'Equipo'], ['/reportes', 'Reportes']].map(([to, name]) => <NavLink key={to} to={to} end={to === '/'}>{name}</NavLink>)}</nav><div className="side-foot">Tu negocio, en orden.</div></aside>
+  return <div className="layout"><aside className="sidebar"><div className="brand"><span className="brand-mark">V</span><div><strong>VidriAlum</strong><small>Panel de administración</small></div></div><p className="nav-label">MENÚ PRINCIPAL</p><nav>{[['/', 'Resumen'], ['/catalogo', 'Catálogo'], ['/retales', 'Retales'], ['/pedidos', 'Pedidos'], ['/cobrar', 'Por cobrar'], ['/equipo', 'Equipo'], ['/reportes', 'Reportes']].map(([to, name]) => <NavLink key={to} to={to} end={to === '/'}>{name}</NavLink>)}</nav><div className="side-foot">Tu negocio, en orden.</div></aside>
     <div className="workspace"><header><div><strong>Panel de administración</strong><div className="muted">Gestiona tu negocio desde un solo lugar</div></div><div className="header-actions"><span>{user || 'Usuario'}</span><label className="company-select">Empresa<select value={company} onChange={e => selectCompany(e.target.value)}><option value="">Selecciona una empresa</option>{companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><button className="secondary" onClick={logout}>Cerrar sesión</button></div></header>
       <main className="content">{notice && <p className="error" role="alert">{notice}</p>}{error && <p className="error" role="alert">{error}</p>}{joining ? <AcceptInvitation user={user} accepted={id => { selectCompany(id); setCompaniesRevision(v => v + 1); navigate('/', { replace: true }); }}/> : !company ? <section className="card empty"><h1>Elige una empresa</h1><p>Selecciona una empresa para comenzar.</p>{companies.length === 0 && <p className="muted">No hay empresas disponibles para esta cuenta.</p>}<p><Link to="/invitacion">Tengo un código de invitación</Link></p></section> : !access ? !error && <p>Cargando acceso…</p> : <Routes>
         <Route path="/" element={reports('summary')}/>
@@ -109,6 +115,7 @@ function App() {
         <Route path="/cobrar" element={reports('receivables')}/>
         <Route path="/reportes" element={reports('sales')}/>
         <Route path="/catalogo" element={<Catalog key={company} company={company} access={access} onGone={companyGone}/>}/>
+        <Route path="/retales" element={<Offcuts key={company} company={company} access={access} onGone={companyGone} context={offcutContext}/>}/>
         <Route path="/equipo" element={<Team key={company} company={company} access={access} onGone={companyGone}/>}/>
         <Route path="*" element={<Navigate to="/" replace/>}/>
       </Routes>}</main></div></div>;
