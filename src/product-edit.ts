@@ -1,7 +1,7 @@
 import type { Product } from './api.ts';
-import { validPrice } from './validation.ts';
+import { validPrice, validSheetPrice } from './validation.ts';
 
-export type ProductForm = Record<'name' | 'salePrice' | 'costPrice' | 'color' | 'finish' | 'profileType' | 'thickness' | 'width' | 'height' | 'length' | 'status' | 'aluminumChargeMode', string>;
+export type ProductForm = Record<'name' | 'salePrice' | 'sheetPrice' | 'costPrice' | 'color' | 'finish' | 'profileType' | 'thickness' | 'width' | 'height' | 'length' | 'status' | 'aluminumChargeMode', string>;
 
 // Decimal shifts use strings, not floating-point arithmetic.
 function shift(value: string, places: number): string {
@@ -17,7 +17,7 @@ function mmToCm(value: string | number | null): string {
   return (whole.length > 1 ? whole.slice(0, -1) : '0') + (decimal ? '.' + decimal : '');
 }
 export function productForm(p: Product): ProductForm {
-  return { name: p.name, salePrice: p.salePrice, costPrice: p.costPrice ?? '', color: p.color ?? '', finish: p.finish ?? '', profileType: p.profileType ?? '', thickness: p.thicknessMm ?? '', width: mmToCm(p.widthMm), height: mmToCm(p.heightMm), length: mmToCm(p.lengthMm), status: p.status, aluminumChargeMode: p.aluminumChargeMode ?? '' };
+  return { name: p.name, salePrice: p.salePrice, sheetPrice: p.sheetPrice ?? '', costPrice: p.costPrice ?? '', color: p.color ?? '', finish: p.finish ?? '', profileType: p.profileType ?? '', thickness: p.thicknessMm ?? '', width: mmToCm(p.widthMm), height: mmToCm(p.heightMm), length: mmToCm(p.lengthMm), status: p.status, aluminumChargeMode: p.aluminumChargeMode ?? '' };
 }
 export function productPatch(p: Product, form: ProductForm, canCost: boolean): Record<string, string | number | null> {
   const original = productForm(p); const result: Record<string, string | number | null> = {};
@@ -26,6 +26,13 @@ export function productPatch(p: Product, form: ProductForm, canCost: boolean): R
     const value = form[key].trim();
     if ((key === 'name' && (!value || value.length > 160)) || (key !== 'name' && value.length > 80)) throw new Error('Revisa los datos del producto.');
     if (value !== original[key].trim()) result[key] = value || null;
+  }
+  if (p.category === 'GLASS') {
+    const value = form.sheetPrice.trim().replace(',', '.');
+    const canonical = (v: string) => v.includes('.') ? v.replace(/0+$/, '').replace(/\.$/, '') : v;
+    const unchanged = canonical(value) === canonical(original.sheetPrice);
+    if (!validSheetPrice(value)) throw new Error('Revisa el precio de plancha.');
+    if (!unchanged) result.sheetPrice = value || null;
   }
   for (const key of ['salePrice', 'costPrice'] as const) {
     if (key === 'costPrice' && (!canCost || !Object.hasOwn(p, 'costPrice'))) continue;
@@ -51,7 +58,7 @@ export function productPatch(p: Product, form: ProductForm, canCost: boolean): R
   }
   if (p.category === 'ALUMINUM' && result.lengthMm === null) throw new Error('El largo de barra es obligatorio.');
   if (p.category === 'ALUMINUM' && form.aluminumChargeMode !== original.aluminumChargeMode) {
-    if (!['POR_METRO', 'BARRA_COMPLETA'].includes(form.aluminumChargeMode) || (form.aluminumChargeMode === 'POR_METRO' && p.unit !== 'METER') || (form.aluminumChargeMode === 'BARRA_COMPLETA' && !['METER', 'UNIT'].includes(p.unit))) throw new Error('La forma de cobro no es compatible con la unidad.');
+    if (!['POR_METRO', 'BARRA_COMPLETA', 'POR_PIEZA'].includes(form.aluminumChargeMode) || (form.aluminumChargeMode === 'POR_METRO' && p.unit !== 'METER') || (form.aluminumChargeMode !== 'POR_METRO' && !['METER', 'UNIT'].includes(p.unit))) throw new Error('La forma de cobro no es compatible con la unidad.');
     result.aluminumChargeMode = form.aluminumChargeMode;
   }
   if (!['ACTIVE', 'INACTIVE'].includes(form.status)) throw new Error('Revisa el estado.');

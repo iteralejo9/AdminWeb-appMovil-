@@ -9,3 +9,4 @@ export const validPrice = (value: string, optional = false) => {
   return (optional && !normalized) || (/^(0|[1-9]\d{0,13})(\.\d{1,4})?$/.test(normalized) && /[1-9]/.test(normalized));
 };
 export const validProductName = (value: string) => !!value.trim() && value.trim().length <= 160;
+export const validSheetPrice = (value: string) => !value.trim() || /^(0|[1-9]\d{0,13})(\.\d{1,4})?$/.test(normalizeDecimal(value));
