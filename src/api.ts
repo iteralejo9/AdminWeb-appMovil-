@@ -21,6 +21,6 @@ export const session = new Session(base, {
   clear: async () => sessionStorage.removeItem(key),
 });
 export type Company = { id: string; name: string };
-export type Access = { companyId: string; membershipId?: string; permissions: string[]; areas?: { systemKey: string; permissions: string[] }[] };
+export type Access = { companyId: string; membershipId?: string; owner?: boolean; permissions: string[]; areas?: { systemKey: string; permissions: string[] }[] };
 export type Product = { id: string; code: string; name: string; category: string; unit: string; salePrice: string; sheetPrice?: string | null; currency: string; costPrice?: string | null; status: 'ACTIVE' | 'INACTIVE'; color: string | null; finish: string | null; profileType: string | null; thicknessMm: string | null; widthMm: number | null; heightMm: number | null; lengthMm: number | null; aluminumChargeMode: 'POR_METRO' | 'BARRA_COMPLETA' | 'POR_PIEZA' | null };
 export type Member = { id: string; status: string; user: { name: string; status: string } };
