@@ -9,7 +9,7 @@ test('no envía cambios aparentes ni campos protegidos', () => {
   assert.deepEqual(productPatch(product, form, true), {});
 });
 test('convierte centímetros exactamente y permite borrar opcionales', () => {
-  const form = productForm(product); form.thickness = '0,4126'; form.width = '120,1'; form.color = ''; form.costPrice = '';
+  const form = productForm(product); form.thickness = '4,126'; form.width = '120,1'; form.color = ''; form.costPrice = '';
   assert.deepEqual(productPatch(product, form, true), { costPrice: null, color: null, thicknessMm: '4.126', widthMm: 1201 });
 });
 test('no envía costo sin permiso ni cuando falta en la respuesta', () => {
@@ -43,8 +43,25 @@ test('montos nuevos positivos y ceros históricos sin modificación', () => {
 });
 test('espesor respeta máximo de siete dígitos enteros en milímetros', () => {
   const form = productForm(product);
-  form.thickness = '999999,9999';
+  form.thickness = '9999999,999';
   assert.deepEqual(productPatch(product, form, true), { thicknessMm: '9999999.999' });
-  form.thickness = '1000000';
+  form.thickness = '10000000';
   assert.throws(() => productPatch(product, form, true), /espesor/);
+});
+test('espesor en mm conserva valores y acepta coma o punto sin modificar otras dimensiones', () => {
+  for (const value of ['4', '6', '6.38', '6.381']) {
+    const p = { ...product, thicknessMm: value };
+    const form = productForm(p);
+    assert.equal(form.thickness, value);
+    assert.deepEqual(productPatch(p, form, true), {});
+    form.thickness = value.replace('.', ',');
+    assert.deepEqual(productPatch(p, form, true), {});
+  }
+  const form = productForm(product);
+  form.thickness = '6,38'; form.width = '100,1'; form.height = '200.2'; form.length = '300';
+  assert.deepEqual(productPatch(product, form, true), { thicknessMm: '6.38', widthMm: 1001, heightMm: 2002, lengthMm: 3000 });
+  form.thickness = '6.3801';
+  assert.throws(() => productPatch(product, form, true), /espesor.*milímetros/);
+  form.thickness = '';
+  assert.equal(productPatch(product, form, true).thicknessMm, null);
 });

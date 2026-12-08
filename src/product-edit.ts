@@ -17,7 +17,7 @@ function mmToCm(value: string | number | null): string {
   return (whole.length > 1 ? whole.slice(0, -1) : '0') + (decimal ? '.' + decimal : '');
 }
 export function productForm(p: Product): ProductForm {
-  return { name: p.name, salePrice: p.salePrice, costPrice: p.costPrice ?? '', color: p.color ?? '', finish: p.finish ?? '', profileType: p.profileType ?? '', thickness: mmToCm(p.thicknessMm), width: mmToCm(p.widthMm), height: mmToCm(p.heightMm), length: mmToCm(p.lengthMm), status: p.status, aluminumChargeMode: p.aluminumChargeMode ?? '' };
+  return { name: p.name, salePrice: p.salePrice, costPrice: p.costPrice ?? '', color: p.color ?? '', finish: p.finish ?? '', profileType: p.profileType ?? '', thickness: p.thicknessMm ?? '', width: mmToCm(p.widthMm), height: mmToCm(p.heightMm), length: mmToCm(p.lengthMm), status: p.status, aluminumChargeMode: p.aluminumChargeMode ?? '' };
 }
 export function productPatch(p: Product, form: ProductForm, canCost: boolean): Record<string, string | number | null> {
   const original = productForm(p); const result: Record<string, string | number | null> = {};
@@ -36,14 +36,18 @@ export function productPatch(p: Product, form: ProductForm, canCost: boolean): R
     if (!validPrice(value, key === 'costPrice') && !(unchanged && /^(0)(\.0{1,4})?$/.test(value))) throw new Error('Escribe un monto mayor que cero, con hasta cuatro decimales.');
     if (!unchanged) result[key] = value || null;
   }
-  for (const [key, api, precision] of [['thickness','thicknessMm',4], ['width','widthMm',1], ['height','heightMm',1], ['length','lengthMm',1]] as const) {
+  const thickness = form.thickness.trim().replace(',', '.');
+  if (thickness && (!/^\d+(?:\.\d{1,3})?$/.test(thickness) || !/[1-9]/.test(thickness))) throw new Error('Revisa el espesor en milímetros.');
+  const thicknessMm = thickness ? shift(thickness, 0) : '';
+  if (thicknessMm && !/^(?:0|[1-9]\d{0,6})(?:\.\d{1,3})?$/.test(thicknessMm)) throw new Error('Revisa el espesor en milímetros.');
+  if (Number(thicknessMm || 0) !== Number(original.thickness || 0)) result.thicknessMm = thicknessMm || null;
+  for (const [key, api, precision] of [['width','widthMm',1], ['height','heightMm',1], ['length','lengthMm',1]] as const) {
     const raw = form[key].trim().replace(',', '.');
     if (raw && (!new RegExp(`^\\d+(?:\\.\\d{1,${precision}})?$`).test(raw) || !/[1-9]/.test(raw))) throw new Error('Revisa las medidas en centímetros.');
     const mm = raw ? shift(raw, 1) : '';
-    if (key === 'thickness' && mm && !/^(?:0|[1-9]\d{0,6})(?:\.\d{1,3})?$/.test(mm)) throw new Error('Revisa el espesor en centímetros.');
-    if (key !== 'thickness' && mm && (!Number.isSafeInteger(Number(mm)) || Number(mm) > 2147483647)) throw new Error('Revisa las medidas en centímetros.');
+    if (mm && (!Number.isSafeInteger(Number(mm)) || Number(mm) > 2147483647)) throw new Error('Revisa las medidas en centímetros.');
     const old = original[key] ? shift(original[key], 1) : '';
-    if (Number(mm || 0) !== Number(old || 0)) result[api] = mm ? (key === 'thickness' ? mm : Number(mm)) : null;
+    if (Number(mm || 0) !== Number(old || 0)) result[api] = mm ? Number(mm) : null;
   }
   if (p.category === 'ALUMINUM' && result.lengthMm === null) throw new Error('El largo de barra es obligatorio.');
   if (p.category === 'ALUMINUM' && form.aluminumChargeMode !== original.aluminumChargeMode) {

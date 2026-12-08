@@ -63,7 +63,7 @@ export function ProductEditor({ company, product, canCost, close, updated }: { c
     {input('name', 'Nombre', true)}{input('salePrice', 'Precio de venta', true)}
     {canCost && Object.hasOwn(current, 'costPrice') && input('costPrice', 'Costo (opcional)')}
     {input('color', 'Color')}{input('finish', 'Acabado')}{input('profileType', 'Tipo de perfil')}
-    {input('thickness', 'Espesor (cm)')}{input('width', 'Ancho (cm)')}{input('height', 'Alto (cm)')}{input('length', 'Largo (cm)')}
+    {input('thickness', 'Espesor (mm)')}{input('width', 'Ancho (cm)')}{input('height', 'Alto (cm)')}{input('length', 'Largo (cm)')}
     {current.category === 'ALUMINUM' && <label>Forma de cobro<select value={form.aluminumChargeMode} onChange={e => set('aluminumChargeMode', e.target.value)}><option value="">Sin definir</option>{current.unit === 'METER' && <option value="POR_METRO">Por metro</option>}{['METER', 'UNIT'].includes(current.unit) && <option value="BARRA_COMPLETA">Barra completa</option>}</select></label>}
     <label>Estado<select value={form.status} onChange={e => set('status', e.target.value)}><option value="ACTIVE">Activo</option><option value="INACTIVE">Inactivo</option></select></label>
     <div><button disabled={busy || uncertain || invalid}>{busy ? 'Guardando…' : 'Guardar cambios'}</button> <button type="button" className="secondary" disabled={busy} onClick={close}>Cancelar</button></div>
